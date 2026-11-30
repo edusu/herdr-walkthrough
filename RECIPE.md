@@ -583,7 +583,10 @@ Ways in (`OverlaySpec` takes another mod's name and props):
   --json-schema "$(cat schema.json)" --system-prompt "$(cat system.txt)" < prompt.txt >
   out.json 2> err.txt &`; for pi, `"$1" -p --mode json --no-tools --no-extensions --no-mcp
   --no-skills --no-context-files --no-session [--model $2]` with the schema appended to
-  the system prompt (pi has no structured output). It writes `pid` and the run's
+  the system prompt (pi has no structured output). `schema.json` is the schema loosened
+  (`looseSchema`): Claude Code rewrites the whole answer on a mismatch, up to 5 times, then
+  ends with `error_max_structured_output_retries`, so it requires only the sections, parts and
+  steps, with no `additionalProperties: false` and enums as descriptions. It writes `pid` and the run's
   `ps -o lstart=` as `started` (pi rewrites its process title, so a pid is trusted only
   while its start time matches), starts a watchdog beside it that kills the run after
   `seconds` (checking every 3 s and leaving with it), waits, writes `code`. Starting a job

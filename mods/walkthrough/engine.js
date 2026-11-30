@@ -16,7 +16,7 @@ import { exec, home, appHome, readTextFile, writeTextFile, notify } from "herdr"
 import { loadSections, sourceKey, describe, rangeCount, git, worthReading, ghError, turnsKey, snapshotTree } from "./lib/sources.js";
 import { buildDigest } from "./lib/digest.js";
 import { buildPrompt } from "./lib/prompt.js";
-import { schemaFor, normalize, VERSION } from "./lib/walkthrough.js";
+import { schemaFor, looseSchema, normalize, VERSION } from "./lib/walkthrough.js";
 import { cacheKey, codeKey, placeKey, deadline, MAX_PROMPT_CHARS } from "./lib/cache.js";
 import { longHash } from "./lib/hash.js";
 import { mergeRead } from "./lib/read.js";
@@ -411,7 +411,7 @@ export async function startJob(repo, diff, { key, model, language, prompt, sourc
   const system = backend === "pi" ? `${prompt.system}\n\nAnswer with ONE JSON object that matches this JSON Schema exactly, and nothing else:\n${JSON.stringify(schema)}` : prompt.system;
   await writeTextFile(`${dir}/system.txt`, system, null);
   await writeTextFile(`${dir}/prompt.txt`, prompt.prompt, null);
-  await writeTextFile(`${dir}/schema.json`, JSON.stringify(schema), null);
+  await writeTextFile(`${dir}/schema.json`, JSON.stringify(looseSchema(schema)), null);
   await writeTextFile(`${dir}/run.sh`, jobScript(backend), null);
   await writeTextFile(`${dir}/meta.json`, JSON.stringify(meta), null);
   // Detached: exec returns at once, and the run outlives this window.

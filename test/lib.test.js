@@ -5,7 +5,7 @@ import { parseDiff, headerPath, unquote, numberLines, indexHunks, hunkLabel, num
 import { isGenerated } from "../mods/walkthrough/lib/generated.js";
 import { buildDigest } from "../mods/walkthrough/lib/digest.js";
 import { buildPrompt, sizing } from "../mods/walkthrough/lib/prompt.js";
-import { normalize, parseJson, overlay, fileTotals, LIMITS, SCHEMA } from "../mods/walkthrough/lib/walkthrough.js";
+import { normalize, parseJson, overlay, fileTotals, LIMITS, SCHEMA, looseSchema } from "../mods/walkthrough/lib/walkthrough.js";
 import { fromLocale, languageOf } from "../mods/walkthrough/lib/languages.js";
 import { cacheKey, codeKey, deadline, placeKey } from "../mods/walkthrough/lib/cache.js";
 import { worthReading } from "../mods/walkthrough/lib/sources.js";
@@ -304,6 +304,19 @@ test("readOutcome reads Claude's structured output, text answers and failures", 
   assert.throws(() => readOutcome({ out: JSON.stringify({ is_error: true, result: "Not logged in · Please run /login" }) }), (e) => e.code === "login");
   assert.throws(() => readOutcome({ out: "", err: "boom\nlast line", code: "1\n" }), /boom last line/);
   assert.throws(() => readOutcome({ out: null, err: "", code: "127" }), /claude exited with 127/);
+  assert.throws(() => readOutcome({ out: JSON.stringify({ is_error: true, subtype: "error_max_structured_output_retries", errors: ["Failed after 5 attempts: /parts/0: must have required property 'steps'"] }) }), /must have required property 'steps'/);
+});
+
+test("looseSchema demands the sections, parts and steps, and nothing normalize can do without", () => {
+  const loose = looseSchema(SCHEMA), step = loose.properties.parts.items.properties.steps.items;
+  assert.deepEqual(loose.required, SCHEMA.required);
+  assert.deepEqual(step.required, ["title", "hunks", "weight", "text", "notes"]);
+  assert.equal(step.properties.weight.enum, undefined);
+  assert.equal(step.properties.weight.description, "One of: key, normal, skim");
+  assert.equal(step.properties.notes.items.required, undefined);
+  assert.equal(loose.properties.recap.required, undefined);
+  assert.doesNotMatch(JSON.stringify(loose), /additionalProperties/);
+  assert.match(JSON.stringify(SCHEMA), /additionalProperties/);
 });
 
 test("readOutcome reads the last pi turn, text answers and failures", () => {

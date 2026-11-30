@@ -119,7 +119,9 @@ function claudeOutcome({ out, err, code }) {
   try { answer = out ? JSON.parse(out) : null; } catch { answer = null; }
   if (!answer) throw Object.assign(new Error(fromErr(err, code, "claude")), { code: "failed" });
   if (answer.is_error || (answer.subtype && answer.subtype !== "success")) {
-    const why = typeof answer.result === "string" && answer.result.trim() ? answer.result.trim() : answer.subtype ?? "claude reported an error";
+    // A run stopped by a limit has no result: its reason is in `errors`.
+    const errors = Array.isArray(answer.errors) ? answer.errors.filter((e) => typeof e === "string").join(" ").trim() : "";
+    const why = (typeof answer.result === "string" && answer.result.trim()) || errors || answer.subtype || "claude reported an error";
     throw Object.assign(new Error(why), { code: /log ?in/i.test(why) ? "login" : "failed" });
   }
   const raw = answer.structured_output ?? parseJson(answer.result);
