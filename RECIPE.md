@@ -585,8 +585,8 @@ Ways in (`OverlaySpec` takes another mod's name and props):
   --no-skills --no-context-files --no-session [--model $2]` with the schema appended to
   the system prompt (pi has no structured output). `schema.json` is the schema loosened
   (`looseSchema`): Claude Code rewrites the whole answer on a mismatch, up to 5 times, then
-  ends with `error_max_structured_output_retries`, so it requires only the sections, parts and
-  steps, with no `additionalProperties: false` and enums as descriptions. It writes `pid` and the run's
+  ends with `error_max_structured_output_retries`, so it requires every section, part and
+  step but no complete entry in the other lists, with no `additionalProperties: false` and enums as descriptions. It writes `pid` and the run's
   `ps -o lstart=` as `started` (pi rewrites its process title, so a pid is trusted only
   while its start time matches), starts a watchdog beside it that kills the run after
   `seconds` (checking every 3 s and leaving with it), waits, writes `code`. Starting a job

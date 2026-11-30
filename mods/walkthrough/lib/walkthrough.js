@@ -113,18 +113,18 @@ export function schemaFor(withTask) {
 /**
  * The schema a Claude run is held to. Claude Code checks each answer against it and has the model
  * write the whole answer again on a mismatch, five times at most, then fails the run. So it demands
- * only what `normalize` can't do without: the sections, and each part and step. Anything else that
- * is missing, extra or misnamed is left out there instead of costing another answer.
+ * every section, part and step, but not a complete entry in any other list: `normalize` leaves out
+ * such an entry, like an extra or misnamed field, instead of it costing another answer.
  */
 export const looseSchema = (schema) => loosen(schema, true);
 
-function loosen(node, must) {
+function loosen(node, must, key) {
   if (!node || typeof node !== "object") return node;
   const { additionalProperties, required, enum: allowed, ...out } = node;
   if (allowed) out.description = `One of: ${allowed.join(", ")}`;
   if (must && required) out.required = required;
-  if (out.items) out.items = loosen(out.items, must);
-  if (out.properties) out.properties = Object.fromEntries(Object.entries(out.properties).map(([k, v]) => [k, loosen(v, must && (k === "parts" || k === "steps"))]));
+  if (out.items) out.items = loosen(out.items, must && (key === "parts" || key === "steps"));
+  if (out.properties) out.properties = Object.fromEntries(Object.entries(out.properties).map(([k, v]) => [k, loosen(v, must, k)]));
   return out;
 }
 

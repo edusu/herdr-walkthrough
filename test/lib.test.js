@@ -307,14 +307,17 @@ test("readOutcome reads Claude's structured output, text answers and failures", 
   assert.throws(() => readOutcome({ out: JSON.stringify({ is_error: true, subtype: "error_max_structured_output_retries", errors: ["Failed after 5 attempts: /parts/0: must have required property 'steps'"] }) }), /must have required property 'steps'/);
 });
 
-test("looseSchema demands the sections, parts and steps, and nothing normalize can do without", () => {
+test("looseSchema demands the sections, parts and steps, but no complete entry in other lists", () => {
   const loose = looseSchema(SCHEMA), step = loose.properties.parts.items.properties.steps.items;
   assert.deepEqual(loose.required, SCHEMA.required);
   assert.deepEqual(step.required, ["title", "hunks", "weight", "text", "notes"]);
   assert.equal(step.properties.weight.enum, undefined);
   assert.equal(step.properties.weight.description, "One of: key, normal, skim");
   assert.equal(step.properties.notes.items.required, undefined);
-  assert.equal(loose.properties.recap.required, undefined);
+  assert.deepEqual(loose.properties.recap.required, ["changes", "architecture"]);
+  assert.deepEqual(loose.properties.recap.properties.architecture.required, SCHEMA.properties.recap.properties.architecture.required);
+  assert.equal(loose.properties.recap.properties.changes.items.required, undefined);
+  assert.equal(loose.properties.contracts.items.required, undefined);
   assert.doesNotMatch(JSON.stringify(loose), /additionalProperties/);
   assert.match(JSON.stringify(SCHEMA), /additionalProperties/);
 });
