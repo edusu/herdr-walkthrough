@@ -9,6 +9,8 @@
     "title": { "type": "string", "description": "The mod's name, as Herdr shows it." },
     "place": { "enum": ["left", "right", "top", "bottom", "none"], "description": "Where Herdr first docks the mod." },
     "overlay": { "type": "object", "description": "How mod.open shows it." },
+    "focusable": { "type": "boolean", "description": "Whether pane navigation can move the keyboard into it (Herdr 0.1.19+)." },
+    "palette": { "type": "array", "description": "Entries it adds to Herdr's command palette (0.1.18+)." },
     "settings": {
       "type": "object",
       "additionalProperties": false,
