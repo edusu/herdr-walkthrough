@@ -1134,6 +1134,11 @@ export class Walkthrough {
     cx.notify();
   }
 
+  /** Puts the keyboard back on the view unless a text box has it. */
+  regainKeys() {
+    if (!this.typing && !this.handle.is_focused()) this.handle.focus();
+  }
+
   onKey(e, cx) {
     // While typing, keys are the text's; only Esc in the task editor or the question box leaves it (a comment box keeps its own).
     if (this.typing) {
@@ -1169,6 +1174,8 @@ export class Walkthrough {
     const t = theme();
     const inDialog = this.inDialog;
     return v_flex().id("walkthrough").track_focus(this.handle).on_key_down((e, cx) => this.onKey(e, cx))
+      // A clicked button takes the keyboard and, once the click redraws it away, leaves it nowhere. Late, so a box the click opened is focused first.
+      .on_mouse_down("left", (_e, cx) => cx.timer.after(100, () => this.regainKeys()))
       .on_size_change((size, cx) => { if (Math.abs((this.width ?? 0) - size.width) > 1) { this.width = size.width; cx.notify(); } })
       .size_full().bg(inDialog ? t.popover : t.background).text_color(t.foreground).text_size(TEXT.base)
       .child(this.header(t, inDialog))
