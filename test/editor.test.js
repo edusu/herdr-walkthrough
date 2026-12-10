@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, rmSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EDITOR, editorOf, fillArgs, fileFor, diffFiles } from "../mods/walkthrough/lib/editor.js";
@@ -38,6 +38,28 @@ test("each side opens the working file when it matches, else a snapshot of its b
   const added = { ...file, status: "added" };
   assert.equal(await diffFiles(exec, top, commit, added, dir), null);
   assert.equal(await fileFor(exec, top, commit, added, "old", dir), join(top, "a.txt"));
+});
+
+test("a path that could leave the repository or the snapshot folder opens nothing", async (t) => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), "walkthrough-editor-"))), top = join(base, "repo"), dir = join(top, ".snapshots");
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  mkdirSync(top);
+  await git(top, "init", "-q", "-b", "main");
+  writeFileSync(join(top, "a.txt"), "one\n");
+  await git(top, "add", "-A"); await git(top, "commit", "-qm", "first");
+  writeFileSync(join(base, "outside.txt"), "outside\n");
+  const commit = { kind: "commit", hash: await git(top, "rev-parse", "HEAD") };
+
+  for (const path of ["../outside.txt", join(base, "outside.txt")]) {
+    for (const scope of ["commit", "working"]) {
+      const file = { scope, path, oldPath: null, status: "modified" };
+      assert.equal(await fileFor(exec, top, commit, file, "new", dir), null);
+      assert.equal(await fileFor(exec, top, commit, file, "old", dir), null);
+      assert.equal(await diffFiles(exec, top, commit, file, dir), null);
+    }
+  }
+  assert.deepEqual(readdirSync(base).sort(), ["outside.txt", "repo"]);
+  assert.equal(readFileSync(join(base, "outside.txt"), "utf8"), "outside\n");
 });
 
 test("settings.editor fills in from the defaults the schema declares, and each argument stays one", () => {

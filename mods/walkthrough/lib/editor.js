@@ -7,6 +7,8 @@ import { git, READ } from "./sources.js";
 export const EDITOR = { command: "zed", args: ["{file}:{line}"], diff: ["--diff", "{old}", "{new}"] };
 
 const strings = (a) => Array.isArray(a) && a.every((s) => typeof s === "string");
+// Diff paths may come from an untrusted pull request; these could escape the folder they are joined to.
+const safe = (path) => !path.split("/").some((c) => c === "" || c === "." || c === "..");
 
 /** settings.editor, each part that is missing or malformed taken from EDITOR. An empty `diff` means no diff mode. */
 export function editorOf(own) {
@@ -60,6 +62,7 @@ export async function sidesOf(exec, top, source, file) {
  * editor's syntax. Null when the side can't be read.
  */
 export async function sideFile(exec, top, side, env, dir) {
+  if (!safe(side.path)) return null;
   const working = `${top}/${side.path}`;
   if (side.rev === null) return working;
   if (side.rev === undefined) return null;
@@ -80,6 +83,7 @@ export async function fileFor(exec, top, source, file, which, dir) {
   const sides = await sidesOf(exec, top, source, file);
   const found = sides[which] && await sideFile(exec, top, sides[which], sides.env, dir);
   if (found) return found;
+  if (!safe(file.path)) return null;
   const working = `${top}/${file.path}`;
   return (await exec("test", ["-f", working])).code === 0 ? working : null;
 }
