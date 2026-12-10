@@ -244,6 +244,17 @@ test("a file's header copies the path it shows", () => {
   assert.deepEqual(copied,['schema.sql']);assert.equal(p.sent,'Copied schema.sql.');
 });
 
+test("a file's header opens it in settings.editor, and offers its diff", async () => {
+  const p=panel(),tasks=[];p.go(3);
+  const page=p.reportPage(colors);assert.ok(find(page,'diff-file-working:schema.sql'),'Missing the diff button');
+  host.calls=[];host.exec=async()=>({code:0,stdout:'',stderr:''});
+  try {
+    find(page,'open-file-working:schema.sql').handlers.on_click({},{...cx,spawn:fn=>tasks.push(fn)});
+    await tasks[0](cx);
+    assert.deepEqual(host.calls,[['zed',['/synthetic/schema.sql:1'],{cwd:'/synthetic'}]]);
+  } finally { host.exec=null; }
+});
+
 test('check draws the mod with a real repository context without starting any process, timer or task', () => {
   Object.assign(host,{checking:true,spaces:[{active:true,folder:'/synthetic',machine:null}],focused:{tab:'tab',terminal:'t1'},calls:[]});
   const tasks=[],timers=[];

@@ -5,7 +5,10 @@
   "title": "Walkthrough",
   "focusable": true,
   "overlay": { "kind": "dialog", "modal": true, "width": 0.74, "height": 0.8 },
-  "settings": { "notion": { "ntn": "", "parent": "" } },
+  "settings": {
+    "notion": { "ntn": "", "parent": "" },
+    "editor": { "command": "zed", "args": ["{file}:{line}"], "diff": ["--diff", "{old}", "{new}"] }
+  },
   "palette": [
     { "title": "Open Walkthrough", "command": "mod.open", "args": { "name": "walkthrough" }, "words": "diff review changes" },
     { "title": "Open Walkthrough in a tab", "command": "tab.new", "args": { "mod": "walkthrough" }, "words": "diff review changes" },

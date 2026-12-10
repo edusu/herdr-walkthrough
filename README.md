@@ -116,7 +116,10 @@ says *where* a request shows up, never whether it's done well.
   instead (less often when scans are slow).
 - **The file stays in sight.** Scrolling a step's code keeps its file's header pinned at the
   top until the next file's header takes its place; **Copy path** on a header copies the
-  path it shows.
+  path it shows, **Open** opens the file in your editor (Zed unless `settings.editor` says
+  otherwise) and **Diff** opens its old and new versions in the editor's diff. **Open in
+  editor** in a line's comment box opens the file at that line: the working file when it holds
+  that version, else a copy of it.
 - **What you've read, remembered.** Moving past a step marks it read (`x` toggles it).
   Ticks survive closing, staging and regenerating; only a real edit makes code unread
   again. `u` shows only what's left, and on reopening you're told which steps changed
@@ -183,6 +186,7 @@ says *where* a request shows up, never whether it's done well.
 | `settings.lines` in `mod.json` | `"scroll"` (default) or `"wrap"`: how long lines start. [Better Config](https://github.com/munza/herdr-mods/tree/main/better-config) shows it |
 | `settings.font_size` in `mod.json` | The main text's size in px, 9 to 24 (default 13); the rest of the text keeps its proportion to it |
 | `settings.scale` in `mod.json` | 0.8 to 1.6 (default 1): icons, buttons and row heights. Rows holding text also grow with `font_size` |
+| `settings.editor` in `mod.json` | `{ "command": "zed", "args": ["{file}:{line}"], "diff": ["--diff", "{old}", "{new}"] }`: what **Open**, **Diff** and **Open in editor** run, each argument passed as is with `{file}`, `{line}` (1 for a whole file), `{old}` and `{new}` filled in, never through a shell. VS Code: `"code"`, `["-g", "{file}:{line}"]`, `["--diff", "{old}", "{new}"]`. An empty `diff` hides **Diff** |
 | `settings.notion` in `mod.json` | `{ "ntn": "", "parent": "" }`: the `ntn` to run and the parent of new pages (`page:<id>`, `database:<id>` or `data-source:<id>`). Empty values take the notion-notes mod's `ntn` and first parent, else `ntn` and a private page |
 
 </details>
@@ -335,6 +339,7 @@ runs once, locally, to tell whether to offer Send to Notion; nothing reaches Not
 | `clipboard.md` | The last walkthrough copied as Markdown |
 | `pr-comment.md` | The last walkthrough posted to a pull request |
 | `notion.md` | The last walkthrough sent to Notion |
+| `snapshots/<rev>/<path>` | Versions of files opened in your editor that the working tree doesn't hold, kept a day |
 | `preferences.md` | Optional: your own wishes for tone and emphasis, added to every prompt |
 
 A walkthrough written before 0.7.0, for something that now has a task (a commit message, a

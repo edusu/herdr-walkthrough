@@ -11,7 +11,7 @@ import { cleanCommitMessage, issueNumber, MAX_MESSAGES } from "./task.js";
 import { longHash } from "./hash.js";
 
 // Reads write nothing under .git: no index refresh, no lock, no fsmonitor.
-const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.quotePath=false", "-c", "diff.autoRefreshIndex=false"];
+export const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.quotePath=false", "-c", "diff.autoRefreshIndex=false"];
 // The user's diff settings (no prefixes, external tools, color) must not change what is parsed.
 const DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "-M"];
 export const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";

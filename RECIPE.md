@@ -238,7 +238,10 @@ A dialog 74% of the window wide and 80% tall (`modal`), on `theme().popover`; as
        with a bottom border ("▤", the path 12.5px medium, status or "renamed from x", then the
        file's `+n` and `−n` as pills, `ansi2` / `ansi1` on their colour + `1f`, then a small ghost
        **Copy path** that puts the repository-relative path, as shown, on the clipboard with
-       `cx.write_to_clipboard` and flashes "Copied <path>."). On a step's page the header of the
+       `cx.write_to_clipboard` and flashes "Copied <path>.", a small ghost **Open** that opens
+       the file in the editor, and a small ghost **Diff**, when `settings.editor.diff` isn't
+       empty and the file was neither added nor deleted, that opens the editor's diff of its old
+       and new sides; see "Opening in the editor"). On a step's page the header of the
        file whose rows are at the top of the page stays pinned there, with `shadow_xs`, until the
        next file's header pushes it up (`lib/sticky.js`: the page's `ScrollHandle`, fresh on every
        page, and the card's and each file's heights from `on_size_change`; looked at on the wheel,
@@ -321,7 +324,7 @@ A dialog 74% of the window wide and 80% tall (`modal`), on `theme().popover`; as
   beside read ones), or a hunk in a file where a read hunk of the walkthrough shown when
   this one was generated (`before` in the entry) is no longer in the diff.
 - Comments: click a line to select it (`selection`) and open a box under it (input, Add,
-  Cancel; Enter adds). A commented line shows the comment under it with ✕. Send pastes
+  Cancel, a ghost **Open in editor** that opens the file at that line; Enter adds). A commented line shows the comment under it with ✕. Send pastes
   "Comments from reading the walkthrough of …" and one line per comment
   (`path:line` `` `code` ``: text) into the chosen agent with `hc send` (which presses
   Enter), then clears them. Agents offered: those in this space, the one the dialog opened
@@ -372,6 +375,22 @@ A dialog 74% of the window wide and 80% tall (`modal`), on `theme().popover`; as
   cancels too). Post writes the Copy as Markdown text to
   `~/.herdr/walkthrough/pr-comment.md` and runs `gh pr comment N --body-file …`; over
   65,536 characters it refuses. The footer says "Posted the walkthrough to #12." or why not.
+- **Opening in the editor** (`lib/editor.js`): `settings.editor` in `mod.json` is
+  `{ command, args, diff }`, Zed by default (`zed`, `["{file}:{line}"]`, `["--diff", "{old}",
+  "{new}"]`), each missing or malformed part taken from the default. `{file}`, `{line}` (1 for
+  a header's Open), `{old}` and `{new}` are replaced inside each argument and `exec` runs the
+  command with them, no shell. A `+` or context line is the new side, a `-` line the old one
+  (`oldPath` for a rename): staged files are HEAD → index, unstaged ones index → working tree,
+  Branch the merge base → working tree, Commit its parent → it, Range from → to, a pull
+  request the merge base of `gh pr view --json baseRefOid,headRefOid` → its head, a turn its
+  start tree → its end tree (the working tree while it runs), read with its objects as
+  alternates. A working-tree side opens `<top>/<path>`; another one opens the working file
+  too when `git hash-object` matches `git rev-parse <rev>:<path>`, so it can be edited, else
+  the blob written with `git cat-file blob` to
+  `~/.herdr/walkthrough/snapshots/<short rev or "index">/<path>` (snapshots a day old are
+  removed then). A side that can't be read opens the working file if there is one; Diff then
+  says "Couldn't read both versions of <path>." A failed launch flashes "Couldn't run <command>:
+  <its error>. Set your editor in settings.editor."
 - **Send to Notion** shows only when `<ntn> --version` exits 0, checked on the first opening
   and kept for the process, per `<ntn>` path.
   `<ntn>` and the parent come from `settings.notion` in `mod.json`, else from the

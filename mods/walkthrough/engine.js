@@ -10,6 +10,7 @@
 //   read/<repo>.json       the hunks read in a repository, by content
 //   follow-<id>/           a closer look at one step being asked for (lib/followup.js), gone when answered
 //   notion.md              the last walkthrough sent to Notion, as ntn read it
+//   snapshots/<rev>/<path> a version of a file opened in the editor that the working tree doesn't hold (lib/editor.js), kept a day
 //   preferences.md         optional: the reader's own wishes, added to every prompt
 
 import { exec, home, appHome, readTextFile, writeTextFile, notify } from "herdr";

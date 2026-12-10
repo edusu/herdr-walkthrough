@@ -54,6 +54,18 @@
             "parent": { "type": "string", "description": "The parent of new pages, as ntn pages create --parent takes it: page:<id>, database:<id> or data-source:<id>.", "default": "" }
           },
           "default": { "ntn": "", "parent": "" }
+        },
+        "editor": {
+          "title": "Editor",
+          "description": "What the Open, Diff and Open in editor buttons run. Each argument has {file}, {line} (1 when no line is known), {old} and {new} replaced, and is passed as one argument, never through a shell. VS Code: code, [\"-g\", \"{file}:{line}\"], [\"--diff\", \"{old}\", \"{new}\"].",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "command": { "type": "string", "description": "The editor's command line program: a name on the PATH or a full path.", "default": "zed" },
+            "args": { "type": "array", "items": { "type": "string" }, "description": "The arguments that open {file} at {line}.", "default": ["{file}:{line}"] },
+            "diff": { "type": "array", "items": { "type": "string" }, "description": "The arguments that compare {old} with {new}; empty when the editor has no diff, which hides the Diff button.", "default": ["--diff", "{old}", "{new}"] }
+          },
+          "default": { "command": "zed", "args": ["{file}:{line}"], "diff": ["--diff", "{old}", "{new}"] }
         }
       }
     }

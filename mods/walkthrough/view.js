@@ -26,7 +26,8 @@ import { recapStrings } from "./lib/recap-language.js";
 import { linkify, whereIs, isWebLink } from "./lib/links.js";
 import { FOLLOW_UPS, followUpsOf } from "./lib/followup.js";
 import { readKey, hunkRead, isRead, markStep, unmarkStep, mergeRead, changedSince } from "./lib/read.js";
-import { readDiff, readPreferences, matters, keyFor, findShown, preparePrompt, fits, promptChars, jobOf, startJob, alive, finished, cancelJob, finishJob, copyText, postComment, sendToNotion, notionSetup, settingsOf, askFollowUp, backendVersion, systemLocale, ensureDirs, loadRead, saveRead, transcriptMessages } from "./engine.js";
+import { readDiff, readPreferences, matters, keyFor, findShown, preparePrompt, fits, promptChars, jobOf, startJob, alive, finished, cancelJob, finishJob, copyText, postComment, sendToNotion, notionSetup, settingsOf, askFollowUp, backendVersion, systemLocale, ensureDirs, loadRead, saveRead, transcriptMessages, dataDir } from "./engine.js";
+import { EDITOR, editorOf, fillArgs, fileFor, diffFiles } from "./lib/editor.js";
 import { button, chip, menu, picker, logo, kbd, tag, eyebrow, upper, meter, callout, pageFrame, PAGE_PADDING, PAGE_BOTTOM, formatElapsed, formatTokens } from "./ui.js";
 import { stuckHeader } from "./lib/sticky.js";
 import { TEXT, px, grow, setSizes } from "./lib/scale.js";
@@ -176,7 +177,8 @@ export class Walkthrough {
     this.readChanged = new Set(); // keys marked or unmarked here and not yet written
     this.unreadOnly = false; // the contents and ← → skip read steps
     this.wrap = false; // long code lines wrap instead of scrolling sideways; starts from settings.lines in mod.json
-    if (!checking()) settingsOf("walkthrough").then((own) => { setSizes(own); this.wrap = own.lines === "wrap"; cx.notify(); return notionSetup(own.notion); }).then((n) => { this.notion = n; cx.notify(); });
+    this.editor = EDITOR; // what Open and Diff run: settings.editor in mod.json (lib/editor.js)
+    if (!checking()) settingsOf("walkthrough").then((own) => { setSizes(own); this.wrap = own.lines === "wrap"; this.editor = editorOf(own.editor); cx.notify(); return notionSetup(own.notion); }).then((n) => { this.notion = n; cx.notify(); });
     this.openFiles = new Set();
     this.openContracts = new Set();
     this.openContractChanges = new Set();
@@ -1080,6 +1082,20 @@ export class Walkthrough {
     cx.notify();
   }
 
+  /** Opens a file of the diff in settings.editor: one side of it at `line`, or with `diff`, the editor's diff of its two sides. */
+  async openInEditor(cx, file, { side = "new", line = 1, diff = false } = {}) {
+    const editor = this.editor ?? EDITOR, top = this.repo?.top, source = this.source();
+    if (!top || !source) return;
+    const dir = `${dataDir()}/snapshots`;
+    const files = diff ? await diffFiles(exec, top, source, file, dir) : { file: await fileFor(exec, top, source, file, side, dir) };
+    if (!files?.file && !files?.new) this.flash(`Couldn't read ${diff ? "both versions" : "that version"} of ${file.path}.`);
+    else {
+      const r = await exec(editor.command, fillArgs(diff ? editor.diff : editor.args, { line, ...files }), { cwd: top }).catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
+      if (r.code !== 0) this.flash(`Couldn't run ${editor.command}: ${firstLine(r.stderr || r.stdout || `exit ${r.code}`, 160)}. Set your editor in settings.editor.`);
+    }
+    cx.notify();
+  }
+
   /** Shows a note in the footer until tick clears it; one with a `url` opens it when clicked. */
   flash(text, { url } = {}) {
     this.sent = text;
@@ -1863,8 +1879,9 @@ export class Walkthrough {
       }));
   }
 
-  /** A file's header over its code: path, status, totals, and a button that copies the path as shown. */
+  /** A file's header over its code: path, status, totals, and buttons that copy the path as shown and open the file, or its diff, in the editor. */
   fileHeader(t, file, sum, twice, divided = false) {
+    const diffable = (this.editor ?? EDITOR).diff.length > 0 && file.status !== "added" && file.status !== "deleted";
     return h_flex().when(divided, (e) => e.border_t(1).border_color(t.border)).h(grow(36)).px(12).gap(8).items_center().bg(t.raised).border_b(1).border_color(t.border)
       .child(div().flex_none().text_size(TEXT.body).text_color(t.dim).child("▤"))
       .child(div().flex_1().min_w(0).truncate().text_size(TEXT.ui).font_medium().when(file.path === this.navigationFile, (e) => e.text_color(t.accent)).child(file.path))
@@ -1873,7 +1890,11 @@ export class Walkthrough {
       .when(Boolean(sum?.added), (e) => e.child(chip(t, `+${sum.added}`, t.ansi2, t.ansi2 + "1f")))
       .when(Boolean(sum?.deleted), (e) => e.child(chip(t, `−${sum.deleted}`, t.ansi1, t.ansi1 + "1f")))
       .child(button(t, `copy-path-${file.scope}:${file.path}`, "Copy path", (_e, cx) => { cx.write_to_clipboard(file.path); this.flash(`Copied ${file.path}.`); cx.notify(); },
-        { kind: "ghost", small: true, tooltip: "Copy this file's repository-relative path" }));
+        { kind: "ghost", small: true, tooltip: "Copy this file's repository-relative path" }))
+      .child(button(t, `open-file-${file.scope}:${file.path}`, "Open", (_e, cx) => cx.spawn(async (cx) => this.openInEditor(cx, file, { side: file.status === "deleted" ? "old" : "new" })),
+        { kind: "ghost", small: true, tooltip: "Open this file in your editor (settings.editor)" }))
+      .when(diffable, (e) => e.child(button(t, `diff-file-${file.scope}:${file.path}`, "Diff", (_e, cx) => cx.spawn(async (cx) => this.openInEditor(cx, file, { diff: true })),
+        { kind: "ghost", small: true, tooltip: "Compare its old and new versions in your editor" })));
   }
 
   /**
@@ -1975,7 +1996,11 @@ export class Walkthrough {
     return h_flex().px(10).py(6).gap(8).items_center().bg(t.popover).border_y(1).border_color(t.accent)
       .child(div().flex_1().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).child(Input.new(this.input).w_full()))
       .child(button(t, "comment-save", "Add", (_e, cx) => { this.saveComment(); cx.notify(); }, { kind: "solid", small: true }))
-      .child(button(t, "comment-cancel", "Cancel", (_e, cx) => { this.target = null; this.handle.focus(); cx.notify(); }, { kind: "ghost", small: true }));
+      .child(button(t, "comment-cancel", "Cancel", (_e, cx) => { this.target = null; this.handle.focus(); cx.notify(); }, { kind: "ghost", small: true }))
+      .child(button(t, "comment-open", "Open in editor", (_e, cx) => {
+        const at = this.target, file = this.diff?.files.find((f) => f.scope === at?.scope && f.path === at?.path);
+        if (file) cx.spawn(async (cx) => this.openInEditor(cx, file, { side: at.kind === "-" ? "old" : "new", line: at.line }));
+      }, { kind: "ghost", small: true, tooltip: "Open this file at this line in your editor" }));
   }
 
   questionBox(t) {
