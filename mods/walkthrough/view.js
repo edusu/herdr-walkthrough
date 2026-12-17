@@ -1896,8 +1896,8 @@ export class Walkthrough {
       .when(file.status !== "modified", (e) => e.child(div().text_size(TEXT.small).text_color(t.dim).child(file.oldPath ? `${file.status} from ${file.oldPath}` : file.status)))
       .when(Boolean(sum?.added), (e) => e.child(chip(t, `+${sum.added}`, t.ansi2, t.ansi2 + "1f")))
       .when(Boolean(sum?.deleted), (e) => e.child(chip(t, `−${sum.deleted}`, t.ansi1, t.ansi1 + "1f")))
-      .child(button(t, `copy-path-${file.scope}:${file.path}`, "Copy path", (_e, cx) => { cx.write_to_clipboard(file.path); this.flash(`Copied ${file.path}.`); cx.notify(); },
-        { kind: "ghost", small: true, tooltip: "Copy this file's repository-relative path" }))
+      .child(button(t, `copy-path-${file.scope}:${file.path}`, "Copy path", (_e, cx) => { const path = `${this.repo.top}/${file.path}`; cx.write_to_clipboard(path); this.flash(`Copied ${path}.`); cx.notify(); },
+        { kind: "ghost", small: true, tooltip: "Copy this file's absolute path" }))
       .child(button(t, `open-file-${file.scope}:${file.path}`, "Open", (_e, cx) => cx.spawn(async (cx) => this.openInEditor(cx, file, { side: file.status === "deleted" ? "old" : "new" })),
         { kind: "ghost", small: true, tooltip: "Open this file in your editor (settings.editor)" }))
       .when(diffable, (e) => e.child(button(t, `diff-file-${file.scope}:${file.path}`, "Diff", (_e, cx) => cx.spawn(async (cx) => this.openInEditor(cx, file, { diff: true })),

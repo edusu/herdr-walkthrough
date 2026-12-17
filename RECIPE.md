@@ -237,8 +237,8 @@ A dialog 74% of the window wide and 80% tall (`modal`), on `theme().popover`; as
      - Code: one bordered card (radius 10, on `background`); a 36px `raised` header per file
        with a bottom border ("▤", the path 12.5px medium, status or "renamed from x", then the
        file's `+n` and `−n` as pills, `ansi2` / `ansi1` on their colour + `1f`, then a small ghost
-       **Copy path** that puts the repository-relative path, as shown, on the clipboard with
-       `cx.write_to_clipboard` and flashes "Copied <path>.", a small ghost **Open** that opens
+       **Copy path** that puts the file's absolute path (the repository's top folder, "/", the path
+       shown) on the clipboard with `cx.write_to_clipboard` and flashes "Copied <path>.", a small ghost **Open** that opens
        the file in the editor, and a small ghost **Diff**, when `settings.editor.diff` isn't
        empty and the file was neither added nor deleted, that opens the editor's diff of its old
        and new sides; see "Opening in the editor"). On a step's page the header of the

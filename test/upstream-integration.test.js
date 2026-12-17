@@ -237,11 +237,11 @@ test("Claude's version is asked for with no await before it, so a moved copy's c
   assert.equal(await asked, null);
 });
 
-test("a file's header copies the path it shows", () => {
+test("a file's header copies its absolute path", () => {
   const p=panel(),copied=[];p.go(3);
   const button=find(p.reportPage(colors),'copy-path-working:schema.sql');assert.ok(button,'Missing the copy button');
   button.handlers.on_click({},{...cx,write_to_clipboard:(s)=>copied.push(s)});
-  assert.deepEqual(copied,['schema.sql']);assert.equal(p.sent,'Copied schema.sql.');
+  assert.deepEqual(copied,['/synthetic/schema.sql']);assert.equal(p.sent,'Copied /synthetic/schema.sql.');
 });
 
 test("a file's header opens it in settings.editor, and offers its diff", async () => {

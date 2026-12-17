@@ -116,7 +116,7 @@ says *where* a request shows up, never whether it's done well.
   instead (less often when scans are slow).
 - **The file stays in sight.** Scrolling a step's code keeps its file's header pinned at the
   top until the next file's header takes its place; **Copy path** on a header copies the
-  path it shows, **Open** opens the file in your editor (Zed unless `settings.editor` says
+  file's absolute path, **Open** opens the file in your editor (Zed unless `settings.editor` says
   otherwise) and **Diff** opens its old and new versions in the editor's diff. **Open in
   editor** in a line's comment box opens the file at that line: the working file when it holds
   that version, else a copy of it.
