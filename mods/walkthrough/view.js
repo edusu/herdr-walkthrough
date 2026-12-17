@@ -1006,6 +1006,12 @@ export class Walkthrough {
     this.question.focus();
   }
 
+  closeComment() {
+    this.target = null;
+    this.typing = false;
+    this.handle.focus();
+  }
+
   closeAsk() {
     this.asking = false;
     this.typing = false;
@@ -1156,9 +1162,10 @@ export class Walkthrough {
   }
 
   onKey(e, cx) {
-    // While typing, keys are the text's; only Esc in the task editor or the question box leaves it (a comment box keeps its own).
+    // While typing, keys are the text's; only Esc leaves it, closing the box typed in.
     if (this.typing) {
       if (e.key === "escape" && this.typing === "task" && this.editingTask) { this.closeTaskEditor(); cx.notify(); }
+      else if (e.key === "escape" && this.typing === "comment" && this.target) { this.closeComment(); cx.notify(); }
       else if (e.key === "escape" && this.typing === "question") { this.closeAsk(); cx.notify(); }
       return;
     }
@@ -1167,7 +1174,7 @@ export class Walkthrough {
     if (k === "escape") {
       if (this.picking) this.picking = null;
       else if (this.editingTask) this.closeTaskEditor();
-      else if (this.target) this.target = null;
+      else if (this.target) this.closeComment();
       else if (this.asking) this.closeAsk();
       else if (this.confirm && !this.posting) this.confirm = null;
       else if (this.inDialog) closeOverlay(this.own.overlay);
@@ -1996,7 +2003,7 @@ export class Walkthrough {
     return h_flex().px(10).py(6).gap(8).items_center().bg(t.popover).border_y(1).border_color(t.accent)
       .child(div().flex_1().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).child(Input.new(this.input).w_full()))
       .child(button(t, "comment-save", "Add", (_e, cx) => { this.saveComment(); cx.notify(); }, { kind: "solid", small: true }))
-      .child(button(t, "comment-cancel", "Cancel", (_e, cx) => { this.target = null; this.handle.focus(); cx.notify(); }, { kind: "ghost", small: true }))
+      .child(button(t, "comment-cancel", "Cancel", (_e, cx) => { this.closeComment(); cx.notify(); }, { kind: "ghost", small: true }))
       .child(button(t, "comment-open", "Open in editor", (_e, cx) => {
         const at = this.target, file = this.diff?.files.find((f) => f.scope === at?.scope && f.path === at?.path);
         if (file) cx.spawn(async (cx) => this.openInEditor(cx, file, { side: at.kind === "-" ? "old" : "new", line: at.line }));
